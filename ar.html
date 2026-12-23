@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>المكتبة الصغيرة</title>
+<style>
+  :root { color-scheme: light dark; --bg:#eef3f1; --ink:#17302c; --line:#b7c9c4; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#12211e; --ink:#e4efec; --line:#35504a; } }
+  body { margin:0; background:var(--bg); color:var(--ink); font:1rem/1.6 Georgia, serif; }
+  main { max-width:42rem; margin:auto; padding:2rem 1rem; }
+  h1 { font-size:2.2rem; margin:0; }
+  ul { list-style:none; padding:0; margin:2rem 0; }
+  li { border-bottom:1px solid var(--line); padding:.7rem 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>المكتبة الصغيرة</h1>
+  <p>اسأل المساعد ليساعدك في اختيار كتابك القادم.</p>
+  <ul id="books"></ul>
+
+  <aiconnect-chat variant="inline" locale="ar"
+    system="You help customers of a small bookshop. Always search the catalog before recommending. Only recommend books that the search returns. Always reply in Arabic."></aiconnect-chat>
+</main>
+
+<script>
+  const BOOKS = [
+    { title: 'بيرانيزي', author: 'سوزانا كلارك', genre: 'فانتازيا', pages: 272 },
+    { title: 'جلعاد', author: 'مارلين روبنسون', genre: 'أدب', pages: 247 },
+    { title: 'الخيميائي', author: 'باولو كويلو', genre: 'حكاية رمزية', pages: 208 },
+    { title: 'كثيب', author: 'فرانك هربرت', genre: 'خيال علمي', pages: 688 },
+    { title: 'بين القصرين', author: 'نجيب محفوظ', genre: 'رواية عائلية', pages: 512 },
+  ];
+
+  // Show the books on the page
+  for (const book of BOOKS) {
+    const item = document.createElement('li');
+    item.textContent = `${book.title}، ${book.author} (${book.genre}، ${book.pages} صفحة)`;
+    document.getElementById('books').append(item);
+  }
+
+  // Give the AI one tool: search the books
+  const chat = document.querySelector('aiconnect-chat');
+
+  // Ask the visitor before reserving anything
+  chat.approval = { mode: 'trust', rules: [{ tool: 'reserve_book', effect: 'ask' }] };
+
+  chat.tools = {
+    async listTools() {
+      return [{
+        name: 'search_books',
+        description: 'Search the catalog by title, author or genre. The catalog is in Arabic, so write the query in Arabic. Use an empty query to list all books.',
+        inputSchema: {
+          type: 'object',
+          properties: { query: { type: 'string' } },
+          required: ['query'],
+        },
+      }, {
+        name: 'reserve_book',
+        description: 'Reserve one book for the visitor, using its exact title. This is a demo reservation.',
+        inputSchema: {
+          type: 'object',
+          properties: { title: { type: 'string' } },
+          required: ['title'],
+        },
+      }];
+    },
+    async callTool(name, args) {
+      if (name === 'reserve_book') {
+        const index = BOOKS.findIndex((b) => b.title === args.title);
+        if (index < 0) return 'No book has that title.';
+        const item = document.getElementById('books').children[index];
+        if (!item.textContent.endsWith('محجوز.')) item.append('. محجوز.');
+        return `Demo reservation noted for ${args.title}.`;
+      }
+      if (name !== 'search_books') throw new Error(`Unknown tool ${name}`);
+      const query = String(args.query).toLowerCase();
+      return JSON.stringify(BOOKS.filter((b) =>
+        `${b.title} ${b.author} ${b.genre}`.toLowerCase().includes(query)));
+    },
+  };
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorpass/aiconnect-elements@0.1/dist/aiconnect-elements.js" data-site-key="tpk_rteRnN0YVhVGC-AJGH1cw8tm" defer></script>
+</body>
+</html>
