@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Little Bookshop</title>
+<style>
+  :root { color-scheme: light dark; --bg:#eef3f1; --ink:#17302c; --line:#b7c9c4; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#12211e; --ink:#e4efec; --line:#35504a; } }
+  body { margin:0; background:var(--bg); color:var(--ink); font:1rem/1.6 Georgia, serif; }
+  main { max-width:42rem; margin:auto; padding:2rem 1rem; }
+  h1 { font-size:2.2rem; margin:0; }
+  ul { list-style:none; padding:0; margin:2rem 0; }
+  li { border-bottom:1px solid var(--line); padding:.7rem 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Little Bookshop</h1>
+  <p>Ask the assistant to help you choose your next book.</p>
+  <ul id="books"></ul>
+
+  <aiconnect-chat variant="inline"
+    system="You help customers of a small bookshop. Always search the catalog before recommending. Only recommend books that the search returns."></aiconnect-chat>
+</main>
+
+<script>
+  const BOOKS = [
+    { title: 'Piranesi', author: 'Susanna Clarke', genre: 'fantasy', pages: 272 },
+    { title: 'Gilead', author: 'Marilynne Robinson', genre: 'literary fiction', pages: 247 },
+    { title: 'The Alchemist', author: 'Paulo Coelho', genre: 'fable', pages: 208 },
+    { title: 'Dune', author: 'Frank Herbert', genre: 'science fiction', pages: 688 },
+    { title: 'Palace Walk', author: 'Naguib Mahfouz', genre: 'family saga', pages: 512 },
+  ];
+
+  // Show the books on the page
+  for (const book of BOOKS) {
+    const item = document.createElement('li');
+    item.textContent = `${book.title}, by ${book.author} (${book.genre}, ${book.pages} pages)`;
+    document.getElementById('books').append(item);
+  }
+
+  // Give the AI one tool: search the books
+  document.querySelector('aiconnect-chat').tools = {
+    async listTools() {
+      return [{
+        name: 'search_books',
+        description: 'Search the catalog by title, author or genre. Use an empty query to list all books.',
+        inputSchema: {
+          type: 'object',
+          properties: { query: { type: 'string' } },
+          required: ['query'],
+        },
+      }];
+    },
+    async callTool(name, args) {
+      if (name !== 'search_books') throw new Error(`Unknown tool ${name}`);
+      const query = String(args.query).toLowerCase();
+      return JSON.stringify(BOOKS.filter((b) =>
+        `${b.title} ${b.author} ${b.genre}`.toLowerCase().includes(query)));
+    },
+  };
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorpass/aiconnect-elements@0.1/dist/aiconnect-elements.js" defer></script>
+</body>
+</html>
