@@ -47,6 +47,18 @@
   // Ask the visitor before reserving anything
   chat.approval = { mode: 'trust', rules: [{ tool: 'reserve_book', effect: 'ask' }] };
 
+  // The card shows field names from the code, so show them in Arabic
+  const FIELD_NAMES = { title: 'العنوان', query: 'البحث' };
+  customElements.whenDefined('aiconnect-chat').then(() => {
+    const root = chat.shadowRoot;
+    new MutationObserver(() => {
+      for (const label of root.querySelectorAll('.aic-approval-fields dt')) {
+        const arabic = FIELD_NAMES[label.textContent];
+        if (arabic) label.firstChild.nodeValue = arabic;
+      }
+    }).observe(root, { childList: true, subtree: true });
+  });
+
   chat.tools = {
     async listTools() {
       return [{
