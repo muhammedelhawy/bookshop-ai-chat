@@ -41,7 +41,12 @@
   }
 
   // Give the AI one tool: search the books
-  document.querySelector('aiconnect-chat').tools = {
+  const chat = document.querySelector('aiconnect-chat');
+
+  // Ask the visitor before reserving anything
+  chat.approval = { mode: 'trust', rules: [{ tool: 'reserve_book', effect: 'ask' }] };
+
+  chat.tools = {
     async listTools() {
       return [{
         name: 'search_books',
@@ -51,9 +56,24 @@
           properties: { query: { type: 'string' } },
           required: ['query'],
         },
+      }, {
+        name: 'reserve_book',
+        description: 'Reserve one book for the visitor, using its exact title. This is a demo reservation.',
+        inputSchema: {
+          type: 'object',
+          properties: { title: { type: 'string' } },
+          required: ['title'],
+        },
       }];
     },
     async callTool(name, args) {
+      if (name === 'reserve_book') {
+        const index = BOOKS.findIndex((b) => b.title === args.title);
+        if (index < 0) return 'No book has that title.';
+        const item = document.getElementById('books').children[index];
+        if (!item.textContent.endsWith('Reserved.')) item.append('. Reserved.');
+        return `Demo reservation noted for ${args.title}.`;
+      }
       if (name !== 'search_books') throw new Error(`Unknown tool ${name}`);
       const query = String(args.query).toLowerCase();
       return JSON.stringify(BOOKS.filter((b) =>
